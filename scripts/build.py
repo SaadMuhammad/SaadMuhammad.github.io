@@ -1027,7 +1027,7 @@ def build_achievement_page(entry):
 
 
 def footer():
-    return f'''<footer class="site-footer" id="contact"><div class="container">
+    return f'''<footer class="site-footer" id="contact" lang="en"><div class="container">
       <div class="footer-top"><div>{section_label('Connect', 'connect')}<h2>Let's talk.</h2>
       <p>Have a project in mind? Get in touch for collaboration, enterprise AI consultation and training, or speaking engagements.</p></div>
       <a class="button" href="{e(CONFIG['linkedin'])}">Get in touch <span aria-hidden="true">→</span></a></div>
@@ -1035,17 +1035,51 @@ def footer():
       <div class="footer-bottom"><span>© {date.today().year} {e(CONFIG['name'])}</span><span>Applied AI Scientist</span></div></div></footer>'''
 
 def layout(title, description, body, path, active, article=False):
-    nav = ''.join(f'<a href="{e(url(p))}"'+(' aria-current="page"' if label == active else '')+f'>{label}</a>' for label,p in NAV)
+    lang, nav, alternates = language_header(path, active)
+    brand_path = "/id/" if lang == "id" else "/"
+    skip_label = "Lewati ke konten" if lang == "id" else "Skip to content"
+    nav_label = "Navigasi utama" if lang == "id" else "Main navigation"
+    canonical = e(absolute(path))
+    page_type = "article" if article else "website"
+
     return f'''<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{e(title)} · {e(CONFIG['name'])}</title><meta name="description" content="{e(description)}">
-<link rel="canonical" href="{e(absolute(path))}"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(description)}"><meta property="og:type" content="{'article' if article else 'website'}"><meta property="og:url" content="{e(absolute(path))}">
-<meta name="theme-color" content="#F3F6F5"><link rel="icon" type="image/svg+xml" href="{e(url('/assets/favicon.svg'))}">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700;750&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{e(url('/assets/css/main.css'))}"><link rel="alternate" type="application/rss+xml" title="{e(CONFIG['name'])} - Writing & Notes" href="{e(url('/feed.xml'))}"><style>{EXTRA_CSS}</style><script defer src="{e(url('/assets/js/main.js'))}"></script></head>
-<body><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><div class="container header-inner">
-<a class="brand" href="{e(url('/'))}">Muhammad Saad<span>.</span></a><button class="menu-toggle" data-menu-toggle aria-controls="navigation" aria-expanded="false" type="button">Menu</button><nav class="nav-links" id="navigation" aria-label="Main navigation" data-navigation>{nav}</nav></div></header>
-<main id="main">{body}</main>{footer()}{media_dialog()}<script>{EXTRA_JS}</script></body></html>'''
+<html lang="{lang}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{e(title)} · {e(CONFIG['name'])}</title>
+  <meta name="description" content="{e(description)}">
+  <link rel="canonical" href="{canonical}">
+  {alternates}
+  <meta property="og:title" content="{e(title)}">
+  <meta property="og:description" content="{e(description)}">
+  <meta property="og:type" content="{page_type}">
+  <meta property="og:url" content="{canonical}">
+  <meta name="theme-color" content="#F3F6F5">
+  <link rel="icon" type="image/svg+xml" href="{e(url('/assets/favicon.svg'))}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700;750&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{e(url('/assets/css/main.css'))}">
+  <link rel="alternate" type="application/rss+xml" title="{e(CONFIG['name'])} - Writing &amp; Notes" href="{e(url('/feed.xml'))}">
+  <style>{EXTRA_CSS}</style>
+  <script defer src="{e(url('/assets/js/main.js'))}"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">{skip_label}</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="{e(url(brand_path))}">Muhammad Saad<span>.</span></a>
+      <button class="menu-toggle" data-menu-toggle aria-controls="navigation" aria-expanded="false" type="button">Menu</button>
+      <nav class="nav-links" id="navigation" aria-label="{nav_label}" data-navigation>{nav}</nav>
+    </div>
+  </header>
+  <main id="main">{body}</main>
+  {footer()}
+  {media_dialog()}
+  <script>{EXTRA_JS}</script>
+</body>
+</html>'''
 
 def write_page(path, title, description, body, active, article=False):
     dest = OUT / (path.strip('/') + '/index.html' if path != '/' else 'index.html')
@@ -1148,6 +1182,107 @@ def speaking_card(t):
       {photos}
       {resources}
     </article>'''
+
+ID_NAV = {
+    "Home": "Beranda", "Work": "Karya", "Writing": "Tulisan",
+    "Notes": "Catatan", "Platforms": "Platform", "Speaking": "Acara",
+    "About": "Tentang",
+}
+
+# Keys are the English URLs. The builder adds /id to each one.
+ID_PAGES = {
+    "/": (
+        "Membangun AI. Berbagi apa yang saya pelajari.",
+        "Saya Muhammad Saad Uddin, Applied AI Scientist yang berbasis di Jerman.",
+        "Saya merancang sistem AI untuk perusahaan, dengan fokus pada AI yang "
+        "dapat dijelaskan dan alur kerja multiagen. Saya juga berbagi pengalaman "
+        "melalui tulisan, presentasi, dan pelatihan.",
+        [("/id/work/", "Lihat karya →"), ("/id/about/", "Tentang saya →")],
+    ),
+    "/work/": (
+        "Proyek AI pilihan",
+        "Penerapan AI pada proses bisnis dan pembuatan konten.",
+        """## Otomatisasi pesanan pembelian dengan sistem multiagen
+
+Alur kerja untuk mengekstrak data dari dokumen pesanan, memvalidasinya,
+dan mengirimkannya ke SAP dengan verifikasi oleh manusia.
+
+## Pembuatan konten media sosial dengan sistem multiagen
+
+Alur kerja untuk riset, perencanaan, dan pembuatan konten. Agen menggunakan
+graf pengetahuan untuk menghubungkan sumber baru dengan tulisan sebelumnya,
+sementara tim tetap meninjau hasilnya.""",
+        [
+            ("/work/purchase-order-automation/", "Otomatisasi pesanan (EN) →"),
+            ("/work/social-media-generator/", "Konten media sosial (EN) →"),
+        ],
+    ),
+    "/about/": (
+        "Tentang saya",
+        "Applied AI Scientist, penulis, pembicara, dan pelatih AI.",
+        "Saya tertarik pada AI dan matematika, terutama pada cara menjelaskan "
+        "keputusan model dan merancang alur kerja multiagen. Di luar pekerjaan, "
+        "saya senang membaca buku dan menulis puisi.",
+        [("/about/", "Pengalaman dan keahlian lengkap (EN) →")],
+    ),
+}
+
+def language_header(path, active):
+    lang = "id" if path.startswith("/id/") else "en"
+    en_path = path.removeprefix("/id") if lang == "id" else path
+    paired = en_path in ID_PAGES
+    id_path = "/id" + en_path if paired else "/id/"
+
+    links = []
+    for label, page in NAV:
+        target = page
+        text = label
+        if lang == "id":
+            text = ID_NAV[label]
+            if page in ID_PAGES:
+                target = "/id" + page
+            else:
+                text += " (EN)"
+        current = ' aria-current="page"' if label == active else ""
+        links.append(f'<a href="{e(url(target))}"{current}>{e(text)}</a>')
+
+    switch = []
+    for code, target, name in (
+        ("en", en_path, "English"),
+        ("id", id_path, "Bahasa Indonesia" if paired else "Beranda Bahasa Indonesia"),
+    ):
+        current = ' aria-current="true"' if code == lang else ""
+        switch.append(
+            f'<a href="{e(url(target))}" lang="{code}" hreflang="{code}" '
+            f'aria-label="{e(name)}"{current}>{code.upper()}</a>'
+        )
+
+    switch_label = "Bahasa" if lang == "id" else "Language"
+    links.append(
+        f'<span class="language-switch" role="group" aria-label="{switch_label}">'
+        + "".join(switch) + "</span>"
+    )
+
+    alternates = ""
+    if paired:
+        alternates = (
+            f'<link rel="alternate" hreflang="en" href="{e(absolute(en_path))}">'
+            f'<link rel="alternate" hreflang="id" href="{e(absolute(id_path))}">'
+        )
+    return lang, "".join(links), alternates
+
+
+def write_indonesian_pages():
+    nav_labels = {path: label for label, path in NAV}
+    for path, (title, description, text, actions) in ID_PAGES.items():
+        links = "".join(a(target, e(label), "button") for target, label in actions)
+        body = intro(ID_NAV[nav_labels[path]], e(title), e(description))
+        body += (
+            '<section class="section"><div class="container prose">'
+            + markdown.markdown(text)
+            + f'<div class="actions">{links}</div></div></section>'
+        )
+        write_page("/id" + path, title, description, body, nav_labels[path])
 
 def build(drafts=False):
     PAGES.clear()
@@ -1253,6 +1388,8 @@ def build(drafts=False):
 
     notfound=intro('404','This page wandered off.','You can find the latest work, articles, and notes from the homepage.')+f'<div class="container page-tail">{a("/","Back to home →","button")}</div>'
     (OUT/'404.html').write_text(layout('Page not found','Page not found.',notfound,'/404.html',''), encoding='utf-8')
+    from indonesian import build_indonesian
+    build_indonesian(OUT, PAGES, url, absolute)
     sitemap=ET.Element('urlset',xmlns='http://www.sitemaps.org/schemas/sitemap/0.9')
     for path in PAGES: ET.SubElement(ET.SubElement(sitemap,'url'),'loc').text=absolute(path)
     ET.ElementTree(sitemap).write(OUT/'sitemap.xml',encoding='utf-8',xml_declaration=True)
