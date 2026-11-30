@@ -52,7 +52,7 @@ def translator(phrases):
             return f"Perbesar gambar {match[1]} →"
         match = re.fullmatch(r"(\d+) (entry|entries|image|images|min read)", key)
         if match:
-            unit = {"entry": "entri", "entries": "entri", "image": "gambar",
+            unit = {"entry": "artikel", "entries": "artikel", "image": "gambar",
                     "images": "gambar", "min read": "menit baca"}[match[2]]
             return f"{match[1]} {unit}"
         match = re.fullmatch(r"(\d+) of (\d+)", key)
